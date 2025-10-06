@@ -1,0 +1,317 @@
+{% extends "layout.html" %}
+{% block title %}{{ instrument.ticker }}| {{regularMarketChangePercentSign}}%{% endblock %}
+
+{% block content %}
+<script>
+  document.addEventListener('DOMContentLoaded', function () {
+    const searchInput = document.getElementById('instrument-search');
+    const suggestionsContainer = document.getElementById('search-suggestions');
+
+    searchInput.addEventListener('input', function () {
+      const query = this.value.trim();
+
+      if (query.length < 2) {
+        suggestionsContainer.innerHTML = '';
+        suggestionsContainer.style.display = 'none';
+        return;
+      }
+
+      // Appel AJAX à l'API Flask
+      fetch(`/api/search-suggestions?q=${encodeURIComponent(query)}`)
+        .then(response => response.json())
+        .then(suggestions => {
+          suggestionsContainer.innerHTML = '';
+
+          if (suggestions.length === 0) {
+            suggestionsContainer.style.display = 'none';
+            return;
+          }
+
+          suggestionsContainer.style.display = 'block';
+
+          suggestions.forEach(suggestion => {
+            const item = document.createElement('a');
+            item.href = '#';
+            item.className = 'list-group-item list-group-item-action';
+            item.innerHTML = `
+                        <strong>${suggestion.symbol}</strong> - ${suggestion.name}
+                        <span class="badge bg-secondary float-end">${suggestion.type}</span>
+                    `;
+
+            item.addEventListener('click', function (e) {
+              e.preventDefault();
+              searchInput.value = suggestion.symbol;
+              suggestionsContainer.style.display = 'none';
+              searchInput.form.submit();
+            });
+
+            suggestionsContainer.appendChild(item);
+          });
+        })
+        .catch(error => {
+          console.error('Error:', error);
+          suggestionsContainer.style.display = 'none';
+        });
+    });
+
+    // Cacher les suggestions quand on clique ailleurs
+    document.addEventListener('click', function (e) {
+      if (!searchInput.contains(e.target) && !suggestionsContainer.contains(e.target)) {
+        suggestionsContainer.style.display = 'none';
+      }
+    });
+
+    // Cacher les suggestions quand on appuie sur Entrée
+    searchInput.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') {
+        suggestionsContainer.style.display = 'none';
+      }
+    });
+  });
+</script>
+
+<div class="alert alert-warning" role="alert">
+  Indicate Name, ISIN or Ticker before to search instrument.
+</div>
+
+<!-- ===== Barre de recherche ===== -->
+<form class="mb-4" method="GET" action="{{ url_for('bp_screener.screener') }}">
+  <div class="input-group position-relative">
+    <input type="text" class="form-control" name="query" id="instrument-search"
+      placeholder="Search by Company Name, ISIN or Ticker (VCT.PA, AAPL...)" autocomplete="off"
+      aria-label="Recherche d'instruments financiers">
+    <button class="btn btn-success" type="submit">🔍 Rechercher</button>
+
+    <!-- Container pour les suggestions AJAX -->
+    <div id="search-suggestions" class="list-group position-absolute top-100 start-0 w-100 shadow"
+      style="z-index: 1000; display: none;"></div>
+  </div>
+</form>
+<!-- =============================== -->
+
+<div class="row g-4">
+  <!-- Bloc gauche : prix + graphique -->
+  <div class="col-lg-8">
+    <h1 class="display-5 text-success">
+      {{ instrument.price }} {{ instrument.currency }}
+      <small class="text-info fs-4">{{ regularMarketChangeSign }} ({{ regularMarketChangePercentSign }}%)</small>
+    </h1>
+
+<div class="card bg-secondary mt-3 p-3 shadow-sm">
+  <div id="priceChart2">
+    {{ px_graph|safe  }}
+  </div>
+</div>
+
+<!-- Import de plotly.js -->
+<script src="https://cdn.plot.ly/plotly-latest.min.js"></script>
+<script>
+  const graphData = {{ graphJSON|safe }};
+  Plotly.newPlot('priceChart', graphData.data, graphData.layout, {responsive: true});
+</script>
+ 
+    <!-- Onglets -->
+    <ul class="nav nav-tabs mt-4" id="screenerTabs" role="tablist">
+      <li class="nav-item">
+        <a class="nav-link active" id="overview-tab" data-bs-toggle="tab" href="#overview" role="tab">Overview</a>
+      </li>
+      <li class="nav-item">
+        <a class="nav-link" id="performance-tab" data-bs-toggle="tab" href="#performance" role="tab">Performance</a>
+      </li>
+      <li class="nav-item">
+        <a class="nav-link" id="risk-tab" data-bs-toggle="tab" href="#risk" role="tab">Risk & Volatility</a>
+      </li>
+      <li class="nav-item">
+        <a class="nav-link" id="fundamentals-tab" data-bs-toggle="tab" href="#fundamentals" role="tab">Fundamentals</a>
+      </li>
+      <li class="nav-item">
+        <a class="nav-link" id="holders-tab" data-bs-toggle="tab" href="#holders" role="tab">Holdings / Regulatory</a>
+      </li>
+      <li class="nav-item">
+        <a class="nav-link" id="news-tab" data-bs-toggle="tab" href="#news" role="tab">News</a>
+      </li>
+    </ul>
+
+    <!-- Contenu des onglets -->
+    <div class="tab-content mt-3" id="screenerTabsContent">
+
+      <!-- Overview -->
+      <div class="tab-pane fade show active" id="overview" role="tabpanel" aria-labelledby="overview-tab">
+        <p></p>
+
+        <p>{{ instrument.overview }}</p>
+
+      </div>
+
+      <!-- Performance -->
+      <div class="tab-pane fade" id="performance" role="tabpanel" aria-labelledby="performance-tab">
+        <p></p>
+        <table class="table table-dark table-hover align-middle">
+          <thead>
+            <tr>
+              <th>Ratio</th>
+              <th>Valeur</th>
+              <th>Description</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for p in instrument.performance %}
+            <tr>
+              <td>{{ p.ratio }}</td>
+              <td>{{ p.valeur }}</td>
+              <td>{{ p.description }}</td>
+              <td>{{ p.status }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Risk & Volatility -->
+      <div class="tab-pane fade" id="risk" role="tabpanel" aria-labelledby="risk-tab">
+        <p></p>
+        <table class="table table-dark table-hover align-middle">
+          <thead>
+            <tr>
+              <th>Ratio</th>
+              <th>Valeur</th>
+              <th>Description</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for r in instrument.riskandvolatility %}
+            <tr>
+              <td>{{ r.ratio }}</td>
+              <td>{{ r.valeur }}</td>
+              <td>{{ r.description }}</td>
+              <td>{{ r.status }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Fundamentals -->
+      <div class="tab-pane fade" id="fundamentals" role="tabpanel" aria-labelledby="fundamentals-tab">
+        <p></p>
+        <table class="table table-dark table-hover align-middle">
+          <thead>
+            <tr>
+              <th>Ratio</th>
+              <th>Valeur</th>
+              <th>Description</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for f in instrument.fundamentals %}
+            <tr>
+              <td>{{ f.ratio }}</td>
+              <td>{{ f.valeur }}</td>
+              <td>{{ f.description }}</td>
+              <td>{{ f.status }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+<!-- Holdings / Regulatory -->
+<div class="tab-pane fade" id="holders" role="tabpanel" aria-labelledby="holders-tab">
+
+  <!-- Major Holders -->
+  <div class="table-responsive mt-3">
+      <h5>Major Holders</h5>
+      <table class="table table-dark table-hover align-middle">
+          <thead>
+              <tr>
+                  <th>Major Holders</th>
+                  <th>Percentage %</th>
+              </tr>
+          </thead>
+          <tbody>
+              {% for key, value in instrument.holders[1].major_holders.items() %}
+              <tr>
+                  <td>{{ key }}</td>
+                  <td>{{ value }}</td>
+              </tr>
+              {% endfor %}
+          </tbody>
+      </table>
+  </div>
+
+  <!-- Mutual Funds -->
+  <div class="table-responsive mt-3">
+      <h5>Mutual Funds</h5>
+      <table class="table table-dark table-hover align-middle">
+          <thead>
+              <tr>
+                  <th>Holder</th>
+                  <th>Percentage Held</th>
+                  <th>Value ({{ currency }})</th>
+              </tr>
+          </thead>
+          <tbody>
+              {% for h in mutualfund_holders %}
+              <tr>
+                  <td>{{ h.Holder }}</td>
+                  <td>{{ h.pctHeld }}</td>
+                  <td>{{ h.Value }} {{ currency }}</td>
+              </tr>
+              {% endfor %}
+          </tbody>
+      </table>
+  </div>
+
+  <!-- ESG Scores -->
+  <div class="table-responsive mt-3">
+      <h5>ESG Scores</h5>
+      <table class="table table-dark table-hover align-middle">
+          <thead>
+              <tr>
+                  <th>Indicator</th>
+                  <th>Score</th>
+              </tr>
+          </thead>
+          <tbody>
+              {% for key, value in instrument.holders[0].ESG_score.items() %}
+              <tr>
+                  <td>{{ key }}</td>
+                  <td>{{ value }}</td>
+              </tr>
+              {% endfor %}
+          </tbody>
+      </table>
+  </div>
+
+</div> <!-- end of holders tab-pane -->
+
+      <!-- News -->
+      <div class="tab-pane fade" id="news" role="tabpanel" aria-labelledby="news-tab">
+        <p></p>
+      
+              {% for article in news %}
+            <h4>{{ article.Header }}</h4>
+            <p><strong>{{ article.Title }}</strong></p>
+            <p>{{ article.Summary }}</p>
+            <small>{{ article.Date }} – {{ article.Source }}</small>
+            <hr>
+          {% endfor %}
+        </div>
+    </div>
+  </div>
+
+  <!-- Bloc droit : statistiques -->
+  <div class="col-lg-4 d-flex flex-column gap-3">
+    {% for k, v in instrument.stats.items() %}
+    <div class="info-box p-3 rounded shadow-sm bg-secondary text-center">
+      <div class="small text-muted">{{ k }}</div>
+      <div class="fs-4 fw-bold">{{ v }}</div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+
+{% endblock %}

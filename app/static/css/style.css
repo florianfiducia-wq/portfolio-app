@@ -1,0 +1,31 @@
+body {
+  font-family: 'Segoe UI', Roboto, sans-serif;
+}
+
+.info-box {
+  background-color: #1e1e2f;
+}
+
+.nav-tabs .nav-link.active {
+  background-color: #2c2c3a;
+  border-color: #2c2c3a #2c2c3a #000;
+}
+
+/* Couleur au survol */
+#search-suggestions a:hover,
+#search-suggestions a:focus {
+    background-color: rgb(38, 116, 233);
+    color: #fff;
+}
+
+/* Couleur de l’élément sélectionné */
+#search-suggestions a.selected {
+    background-color: rgb(38, 116, 233);
+    color: #fff;
+}
+
+
+/* Optionnel : pour améliorer l'apparence */
+#search-suggestions a {
+    transition: background-color 0.2s ease, color 0.2s ease;
+}

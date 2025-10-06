@@ -1,0 +1,8 @@
+yfinance
+requests
+pandas
+fredapi
+flask
+yahooquery
+plotly
+numpy

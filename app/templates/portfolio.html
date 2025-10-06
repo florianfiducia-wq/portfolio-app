@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Analyse de Portefeuille - Professionnel</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+    
+    <style>
+        /* Surcharge pour forcer le Dark Mode cohérent avec le code Flask de la Page 1 */
+        body {
+            background-color: #212529; /* Couleur du bg-dark de Bootstrap */
+            color: #f8f9fa; /* Couleur du texte blanc */
+        }
+        .bg-secondary {
+            background-color: #343a40 !important; /* Couleur des cartes, plus foncée que le body */
+        }
+        .card {
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        .form-control {
+            background-color: #495057;
+            color: #f8f9fa;
+            border-color: #6c757d;
+        }
+        .form-control:focus {
+            background-color: #495057;
+            color: #f8f9fa;
+            border-color: #198754; /* Focus vert comme le bouton success */
+            box-shadow: 0 0 0 0.25rem rgba(25, 135, 84, 0.25);
+        }
+        
+        /* Styles pour les suggestions de recherche */
+        #search-suggestions {
+            max-height: 200px;
+            overflow-y: auto;
+            background: #343a40;
+            z-index: 1000;
+            border: 1px solid #495057;
+            border-radius: 0.375rem;
+        }
+        #search-suggestions a {
+            cursor: pointer;
+            border: 1px solid #495057;
+            border-top: none;
+            padding: 0.5rem 1rem;
+            background-color: #343a40;
+            color: #f8f9fa;
+        }
+        #search-suggestions a:first-child {
+            border-top: 1px solid #495057;
+            border-top-left-radius: 0.375rem;
+            border-top-right-radius: 0.375rem;
+        }
+        #search-suggestions a:last-child {
+            border-bottom-left-radius: 0.375rem;
+            border-bottom-right-radius: 0.375rem;
+        }
+        #search-suggestions a:hover {
+            background-color: rgb(38, 116, 233); /* Hover effect */
+            color: white;
+        }
+        .badge {
+            font-size: 0.7em;
+        }
+    </style>
+</head>
+<body>
+    <div class="container-fluid py-4">
+        
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h1 class="text-success display-6 fw-bold">PORTFOLIO ANALYSIS</h1>
+            
+            <div class="d-flex align-items-center space-x-3"> 
+
+                <div class="dropdown me-3">
+                    <button class="btn btn-secondary dropdown-toggle fw-bold" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                        <i class="bi bi-download me-2"></i> DOWNLOAD
+                    </button>
+                    <ul class="dropdown-menu dropdown-menu-dark">
+                        <li><a class="dropdown-item" href="#"><i class="bi bi-file-pdf me-2"></i> PDF Report</a></li>
+                        <li><a class="dropdown-item" href="#"><i class="bi bi-file-earmark-excel me-2"></i> Excel</a></li>
+                        <li><a class="dropdown-item" href="#"><i class="bi bi-file-earmark-spreadsheet me-2"></i> CSV Data</a></li>
+                    </ul>
+                </div>
+                
+                <button class="btn btn-success fw-bold">
+                    <i class="bi bi-file-earmark-arrow-up-fill me-2"></i> UPLOAD CSV
+                </button>
+            </div>
+        </div>
+        
+        <div class="card bg-secondary mb-4 p-4 shadow-sm">
+            <div class="row g-3 align-items-end">
+                <div class="col-md-3" style="position: relative;">
+                    <label for="query" class="form-label text-light small">Instrument (Ticker/ISIN/Company Name)</label>
+                    <input type="text" 
+                           id="query" 
+                           class="form-control" 
+                           placeholder="AAPL, VCT.PA, IWDAG..."
+                           autocomplete="off"
+                           name="query"
+                           value="{{ request.args.get('query', '') }}">
+                    
+                    <div id="search-suggestions" class="list-group position-absolute top-100 start-0 w-100 shadow"
+                         style="z-index: 1000; display: none;"></div>
+                </div>
+                
+                <div class="col-md-2">
+                    <label for="shares" class="form-label text-light small">Shares</label>
+                    <input type="number" 
+                            id="shares" 
+                            name="shares" 
+                            class="form-control" 
+                            placeholder="100" 
+                            value="{{ request.args.get('shares', 0.00) }}">
+                </div>
+                
+                <div class="col-md-2">
+                    <label for="average_price" class="form-label text-light small">Average Price ({{instrument.currency}})</label>
+                    <input type="number" id="average_price" name="average_price" class="form-control" placeholder="150.00" value="{{ request.args.get('average_price', 0.00) }}">
+                </div>
+                
+                <div class="col-md-3 d-grid">
+                    <button class="btn btn-primary fw-bold py-2" onclick="analyzePortfolio()">
+                        <i class="bi bi-bar-chart-fill me-2"></i> ANALYZE PORTFOLIO
+                        {{ request.args.get('query') }}
+                        {{ request.args.get('shares') }}
+                        {{ request.args.get('average_price') }}
+                    </button>
+                </div>
+
+                <div class="col-md-2 d-flex flex-column justify-content-end align-items-center">
+                    
+                    <button class="btn btn-danger btn-sm w-100 fw-bold mb-2" onclick="resetPortfolioAndForm()">
+                        <i class="bi bi-arrow-counterclockwise me-1"></i> RESET
+                    </button>
+
+                    <a href="#" class="text-info small text-decoration-none pt-2">
+                        <i class="bi bi-plus-circle-fill me-1"></i> ADD MANUALLY
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <div class="row g-4">
+            
+            <div class="col-lg-9">
+                <div class="row g-4">
+                    
+                    <div class="col-md-6">
+                        <div class="card bg-secondary p-4 h-100 shadow-sm">
+                            <h5 class="card-title text-white">ASSET ALLOCATION</h5>
+                            <div class="card-body">
+                                <div class="row">
+                                    <div class="col-12 col-xl-6 d-flex justify-content-center align-items-center">
+                                        <canvas id="donut-chart" style="max-width: 150px; max-height: 150px;"></canvas>
+                                    </div>
+                                    <div class="col-12 col-xl-6 mt-3 mt-xl-0">
+                                        <ul class="list-unstyled small mb-0">
+                                        {% if portfolio_allocation %}
+                                            {% for item in portfolio_allocation %}
+                                            <li class="d-flex justify-content-between">
+                                                <span>
+                                                <i class="bi bi-square-fill me-2 allocation-color" data-type="{{ item.type }}"></i>
+                                                {{ item.type }}
+                                                </span>
+                                                <span class="fw-bold text-white">{{ item.percentage }}%</span>
+                                            </li>
+                                            {% endfor %}
+                                        {% else %}
+                                            <li class="d-flex justify-content-between">
+                                                <span>
+                                                <i class="bi bi-square-fill me-2 allocation-color" data-type="Equity"></i>
+                                                Equity
+                                                </span>
+                                                <span class="fw-bold text-white">55%</span>
+                                            </li>
+                                            <li class="d-flex justify-content-between">
+                                                <span>
+                                                <i class="bi bi-square-fill me-2 allocation-color" data-type="Bonds"></i>
+                                                Bonds
+                                                </span>
+                                                <span class="fw-bold text-white">25%</span>
+                                            </li>
+                                            <li class="d-flex justify-content-between">
+                                                <span>
+                                                <i class="bi bi-square-fill me-2 allocation-color" data-type="Commodities"></i>
+                                                Commodities
+                                                </span>
+                                                <span class="fw-bold text-white">10%</span>
+                                            </li>
+                                            <li class="d-flex justify-content-between">
+                                                <span>
+                                                <i class="bi bi-square-fill me-2 allocation-color" data-type="Cash"></i>
+                                                Cash
+                                                </span>
+                                                <span class="fw-bold text-white">10%</span>
+                                            </li>
+                                        {% endif %}
+                                        </ul>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-md-6">
+                        <div class="card bg-secondary p-4 h-100 shadow-sm">
+                            <h5 class="card-title text-white">PERFORMANCE VS. BENCHMARK</h5>
+                            <div class="card-body">
+                                <div class="chart-placeholder bg-dark p-3 rounded" style="height: 200px; display: flex; align-items: center; justify-content: center; color: #f8f9fa;">
+                                    Placeholder: Bar Chart (YTD, 1Y, 3Y, 5Y)
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-md-6">
+                        <div class="card bg-secondary p-4 h-100 shadow-sm">
+                            <h5 class="card-title text-white">CROSS-CORRELATION MATRIX</h5>
+                            <div class="card-body">
+                                <div class="chart-placeholder bg-dark p-3 rounded" style="height: 200px; display: flex; align-items: center; justify-content: center; color: #f8f9fa;">
+                                    Placeholder: Bar Chart Corrélation
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-md-6">
+                        <div class="card bg-secondary p-4 h-100 shadow-sm">
+                            <h5 class="card-title text-white">RISK METRICS OVER TIME</h5>
+                            <div class="card-body">
+                                <div class="chart-placeholder bg-dark p-3 rounded" style="height: 200px; display: flex; align-items: center; justify-content: center; color: #f8f9fa;">
+                                    Placeholder: Line Chart (Sharpe/Volatility)
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+            
+            <div class="col-lg-3">
+                <div class="card bg-secondary p-4 h-100 shadow-lg border-success">
+                    <h5 class="card-title text-success mb-3 fw-bold">
+                        <i class="bi bi-cpu-fill me-2"></i> AI POWERED INSIGHTS
+                    </h5>
+
+                    <div class="mb-4">
+                        <h6 class="text-white fw-bold mb-1">AI SYNOPSIS</h6>
+                        <p class="small text-light mb-0">
+                            L'analyse révèle une forte concentration sur le secteur technologique (55% de l'allocation), induisant un Beta élevé (1.45) et un risque de drawdown en cas de correction sectorielle.
+                        </p>
+                    </div>
+
+                    <div class="mb-4">
+                        <h6 class="text-white fw-bold mb-1">RECOMMENDATION</h6>
+                        <p class="small text-light mb-0">
+                            L'IA suggère de réduire l'exposition Tech de 10% au profit d'actifs 'value' (Utilities et Healthcare) pour atténuer le risque de concentration.
+                        </p>
+                    </div>
+
+                    <div class="mt-auto">
+                        <h6 class="text-white fw-bold mb-2">GLOBAL RISK RATING</h6>
+                        <div class="text-center">
+                            <div class="chart-placeholder bg-dark p-3 rounded mb-2" style="height: 50px; display: flex; align-items: center; justify-content: center; color: #f8f9fa;">
+                                Jauge de Risque (Rouge)
+                            </div>
+                            <p class="small text-danger fw-bold mb-0">ORIGINAL PORTFOLIO: 70% BULLISH BIAS</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+        </div>
+        
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+    <script>
+    function analyzePortfolio() {
+        const query = document.getElementById('query').value;
+        const shares = document.getElementById('shares').value;
+        const average_price = document.getElementById('average_price').value;
+        const average_price_by_shares = average_price * shares;
+
+        alert(
+            `Analyse du portefeuille\n` +
+            `Ticker : ${query}\n` +
+            `Shares : ${shares}\n` +
+            `Average price : ${average_price}\n` +
+            `Total Value : ${average_price_by_shares}`
+        );
+        
+        if (query) {
+            // Cette ligne appelle le backend qui doit calculer la nouvelle allocation
+            window.location.href = `/portfolio?query=${encodeURIComponent(query)}&shares=${shares}&average_price=${average_price}`;
+        }
+    }
+    
+    // ✅ NOUVELLE FONCTION POUR LE BOUTON RESET
+    function resetPortfolioAndForm() {
+        // 1. Appel du serveur pour vider la session (le POST est sécurisé dans Flask)
+        fetch('/reset', {
+            method: 'POST',
+            // On peut ajouter un header si Flask exige un Content-Type, mais souvent optionnel pour un simple reset
+        })
+        .then(response => {
+            // 2. Vider les champs locaux
+            document.getElementById('query').value = '';
+            document.getElementById('shares').value = '';
+            document.getElementById('average_price').value = '';
+            document.getElementById('search-suggestions').style.display = 'none';
+            
+            // 3. Recharger la page pour afficher le graphique vide/par défaut
+            window.location.href = '/portfolio'; 
+        })
+        .catch(error => {
+            console.error('Erreur lors du reset du portefeuille:', error);
+            alert('Erreur lors de la réinitialisation côté serveur.');
+        });
+    }
+
+
+    /**
+     * Synchronise les couleurs de la légende HTML avec les couleurs du graphique Chart.js
+     * en mappant l'ordre des types d'actifs aux couleurs d'arrière-plan du graphique.
+     */
+    function synchronizeLegendColors(allocationData, chartColors) {
+        const legendItems = document.querySelectorAll('.allocation-color');
+        
+        // 1. Créer un map des types d'actifs vers leurs index de couleur
+        const colorMap = {};
+        allocationData.forEach((item, index) => {
+            // Utiliser le modulo pour recycler les couleurs si le nombre d'actifs dépasse backgroundColors.length
+            colorMap[item.type] = chartColors[index % chartColors.length];
+        });
+
+        // 2. Appliquer les couleurs aux icônes HTML
+        legendItems.forEach(icon => {
+            const assetType = icon.getAttribute('data-type');
+            if (colorMap[assetType]) {
+                icon.style.color = colorMap[assetType];
+            } else {
+                 // Couleur par défaut si le type n'a pas été trouvé (sécurité)
+                icon.style.color = '#adb5bd'; 
+            }
+        });
+    }
+
+    document.addEventListener('DOMContentLoaded', function () {
+        const searchInput = document.getElementById('query');
+        const suggestionsContainer = document.getElementById('search-suggestions');
+
+        if (searchInput && suggestionsContainer) {
+            searchInput.addEventListener('input', function () {
+                const ticker_searched = this.value.trim();
+
+                if (ticker_searched.length < 2) {
+                    suggestionsContainer.innerHTML = '';
+                    suggestionsContainer.style.display = 'none';
+                    return;
+                }
+
+                fetch(`/api/search-suggestions?q=${encodeURIComponent(ticker_searched)}`)
+                    .then(response => response.json())
+                    .then(suggestions => {
+                        suggestionsContainer.innerHTML = '';
+
+                        if (!suggestions || suggestions.length === 0) {
+                            suggestionsContainer.style.display = 'none';
+                            return;
+                        }
+
+                        suggestionsContainer.style.display = 'block';
+
+                        suggestions.forEach(suggestion => {
+                            const item = document.createElement('a');
+                            item.href = '#';
+                            item.className = 'list-group-item list-group-item-action';
+                            item.innerHTML = `
+                                <strong>${suggestion.symbol}</strong> - ${suggestion.name}
+                                <span class="badge bg-secondary float-end">${suggestion.type || 'Stock'}</span>
+                            `;
+
+                            item.addEventListener('click', function (e) {
+                                e.preventDefault();
+                                searchInput.value = suggestion.symbol;
+                                suggestionsContainer.style.display = 'none';
+                                query = document.getElementById('query').value;
+                                window.location.href = `/portfolio?query=${encodeURIComponent(query)}`;
+
+                            });
+
+                            suggestionsContainer.appendChild(item);
+                        });
+                    })
+                    .catch(error => {
+                        console.error('Error:', error);
+                        suggestionsContainer.style.display = 'none';
+                    });
+            });
+
+            document.addEventListener('click', function (e) {
+                if (!searchInput.contains(e.target) && !suggestionsContainer.contains(e.target)) {
+                    suggestionsContainer.style.display = 'none';
+                }
+            });
+
+            searchInput.addEventListener('keydown', function (e) {
+                if (e.key === 'Escape') {
+                    suggestionsContainer.style.display = 'none';
+                }
+            });
+        }
+        
+        // SCRIPT POUR LE GRAPHIQUE EN ANNEAU (DONUT CHART)
+        
+        // Définition des couleurs Chart.js : Le plus important est l'ordre des types d'actifs
+        // dans rawAllocationData.
+        const backgroundColors = [
+            '#198754', // Vert
+            '#0d6efd', // Bleu
+            '#ffc107', // Jaune
+            '#6c757d',  // Gris foncé
+            '#adb5bd',  // Gris clair
+            '#dc3545',  // Rouge
+            '#fd7e14'   // Orange
+        ];
+        
+        // 1. Récupération des données Jinja (maintenant syntaxiquement correcte)
+        const rawAllocationData = [
+            {% if portfolio_allocation %}
+                {% for item in portfolio_allocation %}
+                    { type: "{{ item.type }}", percentage: {{ item.percentage }} }{{ "," if not loop.last }}
+                {% endfor %}
+            {% else %}
+                // Données de démonstration si le portfolio est vide
+                { type: 'Equity', percentage: 55 },
+                { type: 'Bonds', percentage: 25 },
+                { type: 'Commodities', percentage: 10 },
+                { type: 'Cash', percentage: 10 }
+            {% endif %}
+        ];
+        
+        const chartLabels = rawAllocationData.map(item => item.type);
+        const chartData = rawAllocationData.map(item => item.percentage);
+        
+        // 2. Création du graphique Chart.js
+        const ctx = document.getElementById('donut-chart');
+        if (ctx) {
+            new Chart(ctx, {
+                type: 'doughnut', // Type Donut/Doughnut
+                data: {
+                    labels: chartLabels,
+                    datasets: [{
+                        data: chartData,
+                        // Utilise les N premières couleurs du tableau backgroundColors
+                        backgroundColor: backgroundColors.slice(0, chartData.length), 
+                        hoverOffset: 8,
+                        borderWidth: 0 
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    cutout: '70%', // Fait de ce graphique un 'donut'
+                    plugins: {
+                        legend: {
+                            display: false // La légende est gérée par la liste HTML à côté
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    let label = context.label || '';
+                                    if (label) {
+                                        label += ': ';
+                                    }
+                                    label += context.parsed + '%';
+                                    return label;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+            
+            // 3. SYNCHRONISATION DES COULEURS DE LÉGENDE
+            synchronizeLegendColors(rawAllocationData, backgroundColors);
+        }
+    });
+    </script>
+</body>
+</html>
