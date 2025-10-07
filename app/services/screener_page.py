@@ -8,48 +8,60 @@ import plotly.graph_objects as go
 import plotly.express as px
 import json
 import pandas as pd
+import mistune
 
-bp_screener = Blueprint('bp_screener', __name__, template_folder='templates', static_folder='static', url_prefix='')
+bp_screener: Blueprint = Blueprint('bp_screener', __name__, template_folder='templates', static_folder='static', url_prefix='')
 
 @bp_screener.route('/screener')
 def screener():
     #Ici je lui dit de prendre la variable indiqué par le client ou valeur de base AAPL au lieu de Error Attribute
-    query = request.args.get("query", "").strip()
+    query: str = request.args.get("query", "").strip()
     if not query:
-        query = "AAPL"
+        query: str = "AAPL"
     #Je prend le ticker du client et le garde en mémoire
     ticker = yf.Ticker(query)
     #la je prend les info dans Yfinance
-    info = ticker.info
-    currency = info.get('currency','')
-    change_raw = info.get('regularMarketChange', 0)  
-    percent_raw = info.get('regularMarketChangePercent', 0)
+    info: dict = ticker.info
+    currency: str = info.get('currency','')
+    change_raw: float | int = info.get('regularMarketChange', 0)  
+    percent_raw: float | int = info.get('regularMarketChangePercent', 0)
     #Ici je viens mapper avec ce que j'ai mis dans le fichier InstrumentData pour faire les connection avec ticker et autres data a remonter
     instrument = InstrumentData(query)
-    news_list = instrument.news.news_of_today()
-    ESG_score = instrument.holders.ESG_score_simple()
-    major_holders = instrument.holders.major_holders_new()
-    insider_transac = instrument.holders.get_insider_transactions()
-    mutualfund_holders = instrument.holders.mutualfund_holders()
+    news_list: list = instrument.news.news_of_today()
+    ESG_score: list = instrument.holders.ESG_score_simple()
+    major_holders: dict = instrument.holders.major_holders_new()
+    insider_transac: pd.DataFrame = instrument.holders.get_insider_transactions()
+    mutualfund_holders: dict = instrument.holders.mutualfund_holders()
     #Déterminer le signe +/- de variation
     sign = "+" if change_raw >= 0 else "-"
     #Formatter les valeurs absolues
-    change_formatted = f"{abs(change_raw):,.2f}".replace(",", " ")
-    percent_formatted = f"{abs(percent_raw):,.2f}".replace(",", " ")
-    regularMarketChangeSign = f"{sign}{change_formatted}"
-    regularMarketChangePercentSign = f"{sign}{percent_formatted}"
+    change_formatted: str = f"{abs(change_raw):,.2f}".replace(",", " ")
+    percent_formatted: str = f"{abs(percent_raw):,.2f}".replace(",", " ")
+    regularMarketChangeSign: str = f"{sign}{change_formatted}"
+    regularMarketChangePercentSign: str = f"{sign}{percent_formatted}"
     
+    #Formater l'overview avec mistune
+    overview_formatted = mistune.create_markdown(renderer=mistune.HTMLRenderer())
+
     #Espace Créa du Graphique sur 1y
-    df = instrument.pricevol.prix_vol_histo_1_year()
+    df: pd.DataFrame = instrument.pricevol.prix_vol_histo_1_year()
     df.index = pd.to_datetime(df.index)
     fig = go.Figure()
     #Je génére le graph avec les données d'indiqué
-    p = px.line(df, x=df.index, y=["Close","Low","High"], title=f"Evolution of {instrument.company}", labels={"value":f"Price in {instrument.currency}"})
+    p = px.line(df, x=df.index, 
+                y=["Close","Low","High"], 
+                title=f"Evolution of {instrument.company}", 
+                labels={"value":f"Price in {instrument.currency}"})
+    p.update_layout(
+        font_color="white",
+        paper_bgcolor='rgba(0,0,0,0)',
+        plot_bgcolor='rgba(0,0,0,0)',
+    )
     #Convertir en JSON pour le template
-    graph_json = json.dumps(fig, cls=plotly.utils.PlotlyJSONEncoder)
+    graph_json: str = json.dumps(fig, cls=plotly.utils.PlotlyJSONEncoder)
 
     #Les données que je renvoi sur le screener
-    instrument = {
+    instrument: dict = {
         "ticker": query.upper(),
         "name": info.get('shortName',""),
         "price": f"{info.get('currentPrice',0)}"+" "+f"{info.get('currency',0)}",
@@ -68,7 +80,7 @@ def screener():
             #"Beta (SV)": f"{info.get('beta',0):,.3f}"
         },
         "overview": {
-            "overview": info.get("longBusinessSummary",""),
+            "overview": overview_formatted(info.get("longBusinessSummary","")),
         },
         "performance":[
             {"ratio" : "Return on Equity (ROE)", "valeur" : f"{info.get('returnOnEquity',0)*100:,.2f}%", "description": "Rentabilité des capitaux propres", "status": "✅ to compare with the market." if info.get('returnOnEquity', 0) >= 0.15 else ("⚠️ to compare with the market." if info.get('returnOnEquity', 0) >= 0.08 else "🔴 to compare with the market.")},
@@ -126,12 +138,12 @@ def screener():
 @bp_screener.route('/api/search-suggestions')
 #Ici je viens faire une recherche API pour ressortir les 5 instruments qui se rapproche de ce qui est demandé
 def search_suggestions():
-    query = request.args.get("q","").strip()
+    query: str = request.args.get("q","").strip()
     if len(query) < 2:
         return jsonify([])
 
-    results = search(query).get("quotes", [])
-    suggestions = []
+    results: list = search(query).get("quotes", [])
+    suggestions: list = []
     for r in results[:5]:
         suggestions.append({
             "symbol": r.get("symbol"),
@@ -139,3 +151,8 @@ def search_suggestions():
             "type": r.get("quoteType", "Unknown")
         })
     return jsonify(suggestions)
+
+#Tout béte mais utile, si on se trouve sur la route / il me renvoit sur mon screener
+@bp_screener.route('/')
+def homepage():
+    return redirect(url_for('bp_screener.screener'))

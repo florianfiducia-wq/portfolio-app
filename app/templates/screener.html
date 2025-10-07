@@ -97,7 +97,7 @@
       <small class="text-info fs-4">{{ regularMarketChangeSign }} ({{ regularMarketChangePercentSign }}%)</small>
     </h1>
 
-<div class="card bg-secondary mt-3 p-3 shadow-sm">
+<div class="card bg-dark text-light mt-3 p-3 shadow-sm">
   <div id="priceChart2">
     {{ px_graph|safe  }}
   </div>
@@ -139,7 +139,7 @@
       <div class="tab-pane fade show active" id="overview" role="tabpanel" aria-labelledby="overview-tab">
         <p></p>
 
-        <p>{{ instrument.overview }}</p>
+        <p>{{ instrument.overview.overview|safe }}</p>
 
       </div>
 
