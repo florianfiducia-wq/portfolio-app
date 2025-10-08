@@ -327,6 +327,7 @@ class HoldingsESG(YfinanceData):
         #            print(f"{k}: {v}")
         return scores
 
+"""
 #obj = HoldingsESG("AAPL")
 #print(obj.major_holders_new())
 #{'insidersPercentHeld': '1.97%', 'institutionsPercentHeld': '63.64%', 'institutionsFloatPercentHeld': '64.92%'}
@@ -340,3 +341,4 @@ class HoldingsESG(YfinanceData):
 #0    2025-06-30  VANGUARD INDEX FUNDS-Vanguard Total Stock Mark...   0.0324  480283704  120995473595     0.0120
 #1    2025-06-30       VANGUARD INDEX FUNDS-Vanguard 500 Index Fund   0.0286  423950930  106803839334     0.0157
 #2    2025-07-31  Fidelity Concord Street Trust-Fidelity 500 Ind...   0.0128  189326715   47696133254     0.0004
+"""
