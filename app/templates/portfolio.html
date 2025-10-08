@@ -68,10 +68,32 @@
     </style>
 </head>
 <body>
+
+    <nav class="navbar navbar-expand-lg navbar-dark bg-dark border-bottom">
+        <div class="container-fluid">
+            <a class="navbar-brand fw-bold text-success" href="#">FINTECH ANALYSER</a>
+            
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNavPortfolio" aria-controls="navbarNavPortfolio" aria-expanded="false" aria-label="Toggle navigation">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+
+            <div class="collapse navbar-collapse" id="navbarNavPortfolio">
+                <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+                    <li class="nav-item">
+                        <a class="nav-link active" aria-current="page" href="{{ url_for('bp_portfolio.portfolio') }}">Portfolio</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="{{ url_for('bp_screener.screener') }}">Screener</a>
+                    </li>
+                </ul>
+            </div>
+            
+        </div>
+    </nav>
     <div class="container-fluid py-4">
         
         <div class="d-flex justify-content-between align-items-center mb-4">
-            <h1 class="text-success display-6 fw-bold">PORTFOLIO ANALYSIS</h1>
+            <h3 class="text-success fw-bold">PORTFOLIO ANALYSIS DASHBOARD</h3> 
             
             <div class="d-flex align-items-center space-x-3"> 
 
@@ -125,10 +147,7 @@
                 
                 <div class="col-md-3 d-grid">
                     <button class="btn btn-primary fw-bold py-2" onclick="analyzePortfolio()">
-                        <i class="bi bi-bar-chart-fill me-2"></i> ANALYZE PORTFOLIO
-                        {{ request.args.get('query') }}
-                        {{ request.args.get('shares') }}
-                        {{ request.args.get('average_price') }}
+                        <i class="bi bi-bar-chart-fill me-2"></i>ADD + ANALYZE PORTFOLIO
                     </button>
                 </div>
 
@@ -138,13 +157,12 @@
                         <i class="bi bi-arrow-counterclockwise me-1"></i> RESET
                     </button>
 
-                    <a href="#" class="text-info small text-decoration-none pt-2">
-                        <i class="bi bi-plus-circle-fill me-1"></i> ADD MANUALLY
+
                     </a>
                 </div>
             </div>
         </div>
-
+            <input type="hidden" id="instrument_type_display" value="{{ instrument_type }}" /> 
         <div class="row g-4">
             
             <div class="col-lg-9">
@@ -159,7 +177,7 @@
                                         <canvas id="donut-chart" style="max-width: 150px; max-height: 150px;"></canvas>
                                     </div>
                                     <div class="col-12 col-xl-6 mt-3 mt-xl-0">
-                                        <ul class="list-unstyled small mb-0">
+                                        <ul class="list-unstyled small mb-0 text-white">
                                         {% if portfolio_allocation %}
                                             {% for item in portfolio_allocation %}
                                             <li class="d-flex justify-content-between">
@@ -167,34 +185,30 @@
                                                 <i class="bi bi-square-fill me-2 allocation-color" data-type="{{ item.type }}"></i>
                                                 {{ item.type }}
                                                 </span>
-                                                <span class="fw-bold text-white">{{ item.percentage }}%</span>
+                                                <span class="fw-bold">{{ "%.2f"|format(item.percentage) }}%</span> 
                                             </li>
                                             {% endfor %}
                                         {% else %}
                                             <li class="d-flex justify-content-between">
-                                                <span>
-                                                <i class="bi bi-square-fill me-2 allocation-color" data-type="Equity"></i>
+                                                <span class="text-white"> <i class="bi bi-square-fill me-2 allocation-color" data-type="Equity"></i>
                                                 Equity
                                                 </span>
                                                 <span class="fw-bold text-white">55%</span>
                                             </li>
                                             <li class="d-flex justify-content-between">
-                                                <span>
-                                                <i class="bi bi-square-fill me-2 allocation-color" data-type="Bonds"></i>
+                                                <span class="text-white"> <i class="bi bi-square-fill me-2 allocation-color" data-type="Bonds"></i>
                                                 Bonds
                                                 </span>
                                                 <span class="fw-bold text-white">25%</span>
                                             </li>
                                             <li class="d-flex justify-content-between">
-                                                <span>
-                                                <i class="bi bi-square-fill me-2 allocation-color" data-type="Commodities"></i>
+                                                <span class="text-white"> <i class="bi bi-square-fill me-2 allocation-color" data-type="Commodities"></i>
                                                 Commodities
                                                 </span>
                                                 <span class="fw-bold text-white">10%</span>
                                             </li>
                                             <li class="d-flex justify-content-between">
-                                                <span>
-                                                <i class="bi bi-square-fill me-2 allocation-color" data-type="Cash"></i>
+                                                <span class="text-white"> <i class="bi bi-square-fill me-2 allocation-color" data-type="Cash"></i>
                                                 Cash
                                                 </span>
                                                 <span class="fw-bold text-white">10%</span>
@@ -287,18 +301,20 @@
         const shares = document.getElementById('shares').value;
         const average_price = document.getElementById('average_price').value;
         const average_price_by_shares = average_price * shares;
+        const type = document.getElementById('instrument_type_display').value;
 
         alert(
             `Analyse du portefeuille\n` +
             `Ticker : ${query}\n` +
             `Shares : ${shares}\n` +
             `Average price : ${average_price}\n` +
-            `Total Value : ${average_price_by_shares}`
+            `Total Value : ${average_price_by_shares}` + 
+            `\nType d'instrument : ${type}`
         );
         
         if (query) {
             // Cette ligne appelle le backend qui doit calculer la nouvelle allocation
-            window.location.href = `/portfolio?query=${encodeURIComponent(query)}&shares=${shares}&average_price=${average_price}`;
+            window.location.href = `/portfolio?query=${encodeURIComponent(query)}&shares=${shares}&average_price=${average_price}&type_instrument=${type}`;
         }
     }
     

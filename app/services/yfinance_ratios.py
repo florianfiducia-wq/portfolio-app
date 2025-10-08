@@ -82,7 +82,7 @@ class DivSplitsHistoriques(YfinanceData):
     def dividends_split_events(self) -> pd.DataFrame:
         #DIVIDENDES + STOCK SPLIT <<< LES ANNONCES SONT SENSE SE TROUVER ICI, EN DESSOUS ONLY HISTORIC >>>:
         dividends_split_events = self.ticker.actions
-        print(dividends_split_events)
+        #print(dividends_split_events)
         return dividends_split_events
 
     def dividends_5_years(self) -> pd.DataFrame:
@@ -282,7 +282,7 @@ class HoldingsESG(YfinanceData):
     
     def get_insider_transactions(self) -> pd.DataFrame:
         get_insider_transactions_rank = self.ticker.insider_transactions
-        print(get_insider_transactions_rank)
+        #print(get_insider_transactions_rank)
         return get_insider_transactions_rank
     
     def mutualfund_holders(self)-> dict:
@@ -334,8 +334,8 @@ class HoldingsESG(YfinanceData):
 #print(obj.get_insider_transactions())
 #big list of positions of insiders
 
-obj = HoldingsESG("AAPL")
-print(obj.mutualfund_holders())
+#obj = HoldingsESG("AAPL")
+#print(obj.mutualfund_holders())
 #  Date Reported                                             Holder  pctHeld     Shares         Value  pctChange
 #0    2025-06-30  VANGUARD INDEX FUNDS-Vanguard Total Stock Mark...   0.0324  480283704  120995473595     0.0120
 #1    2025-06-30       VANGUARD INDEX FUNDS-Vanguard 500 Index Fund   0.0286  423950930  106803839334     0.0157

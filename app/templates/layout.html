@@ -6,8 +6,8 @@
     <title>{% block title %}Dashboard{% endblock %}</title>
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
-    <!-- STYLE POUR LES SUGGESTIONS DE RECHERCHE -->
     <style>
+    /* ... (Styles CSS non modifiés) ... */
     #search-suggestions {
         max-height: 200px;
         overflow-y: auto;
@@ -39,18 +39,43 @@
   </head>
   <body class="bg-dark text-light">
 
-    <!-- Bandeau supérieur -->
-    <nav class="navbar navbar-dark bg-dark border-bottom">
-      <div class="container-fluid">
-        <span class="navbar-brand fw-bold">{{ instrument.ticker }}</span>
-        <span class="text-uppercase small">{{ instrument.name }}</span>
-        <form class="d-flex ms-auto">
-          <input class="form-control form-control-sm me-2" type="search" placeholder="Recherche…">
-          <button class="btn btn-outline-light btn-sm">🔍</button>
-        </form>
-      </div>
-    </nav>
+    <nav class="navbar navbar-expand-lg navbar-dark bg-dark border-bottom">
+        <div class="container-fluid">
+            <a class="navbar-brand fw-bold text-success" href="#">FINTECH ANALYSER</a>
+            
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNavMain" aria-controls="navbarNavMain" aria-expanded="false" aria-label="Toggle navigation">
+                <span class="navbar-toggler-icon"></span>
+            </button>
 
+            <div class="collapse navbar-collapse" id="navbarNavMain">
+                <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+                    
+                    <li class="nav-item">
+                        <a class="nav-link {% if request.endpoint == 'bp_screener.screener' %}active{% endif %}" 
+                           {% if request.endpoint == 'bp_screener.screener' %}aria-current="page"{% endif %} 
+                           href="{{ url_for('bp_screener.screener') }}">
+                           Screener
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link {% if request.endpoint == 'bp_portfolio.portfolio' %}active{% endif %}" 
+                           {% if request.endpoint == 'bp_portfolio.portfolio' %}aria-current="page"{% endif %} 
+                           href="{{ url_for('bp_portfolio.portfolio') }}">
+                           Portfolio
+                        </a>
+                    </li>
+                </ul>
+
+                <span class="navbar-text small text-info ms-lg-3">
+                  {% if instrument and instrument.ticker %}
+                    {{ instrument.ticker }} - {{ instrument.name }}
+                  {% endif %}
+                </span>
+
+            </div>
+            
+        </div>
+    </nav>
     <main class="container-fluid py-4">
       {% block content %}{% endblock %}
     </main>
