@@ -6,3 +6,4 @@ flask
 yahooquery
 plotly
 numpy
+mistune
